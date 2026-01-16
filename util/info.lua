@@ -32,8 +32,16 @@ do
     -- GetContainerItemDurability  
     if not GetContainerItemDurability and C_Container and C_Container.GetContainerItemDurability then
         _G.GetContainerItemDurability = function(bag, slot)
-            local info = C_Container.GetContainerItemDurability(bag, slot)
-            return info and info.durability, info and info.maxDurability
+            local result = C_Container.GetContainerItemDurability(bag, slot)
+            -- Handle both table return and direct number returns
+            if type(result) == "table" then
+                return result.durability, result.maxDurability
+            elseif type(result) == "number" then
+                -- In some versions it returns durability, maxDurability as separate values
+                local dur, maxDur = result, select(2, C_Container.GetContainerItemDurability(bag, slot))
+                return dur, maxDur
+            end
+            return nil, nil
         end
     end
 end
