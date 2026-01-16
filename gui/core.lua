@@ -80,15 +80,15 @@ function M.button(parent, text_height)
     highlight:SetAllPoints()
     highlight:SetColorTexture(1, 1, 1, .2)
     button.highlight = highlight
-    do
+
         local label = button:CreateFontString()
         label:SetFont(font, text_height)
         label:SetAllPoints(button)
         label:SetJustifyH('CENTER')
-        label:SetJustifyV('CENTER')
+    label:SetJustifyV('MIDDLE')  -- Changed from 'CENTER' to 'MIDDLE' for TBC compatibility
         label:SetTextColor(aux.color.text.enabled())
         button:SetFontString(label)
-    end
+
     button.default_Enable = button.Enable
     function button:Enable()
         if self:IsEnabled() == 1 then return end
@@ -102,6 +102,7 @@ function M.button(parent, text_height)
         return self:default_Disable()
     end
 
+    button.label = label
     return button
 end
 
@@ -134,7 +135,7 @@ do
         tab.text = tab:CreateFontString()
         tab.text:SetAllPoints()
         tab.text:SetJustifyH('CENTER')
-        tab.text:SetJustifyV('CENTER')
+        tab.text:SetJustifyV('MIDDLE')  -- Changed from 'CENTER' to 'MIDDLE' for TBC compatibility
         tab.text:SetFont(font, font_size.large)
         tab:SetFontString(tab.text)
 
@@ -201,7 +202,7 @@ function M.editbox(parent)
     local editbox = CreateFrame('EditBox', nil, parent, 'BackdropTemplate')
     editbox:SetAutoFocus(false)
     editbox:SetTextInsets(1.5, 1.5, 3, 3)
-    editbox:SetMaxLetters(nil)
+    editbox:SetMaxLetters(0)  -- Changed from nil to 0 for TBC compatibility (0 = unlimited)
     editbox:SetHeight(24)
     editbox:SetTextColor(0, 0, 0, 0)
     set_content_style(editbox)
@@ -267,8 +268,8 @@ function M.editbox(parent)
         self.overlay:SetJustifyH(alignment)
     end
     function editbox:SetFontSize(size)
-        self:SetFont(font, size)
-        self.overlay:SetFont(font, size)
+        self:SetFont(font, size, '')  -- Added empty flags parameter for TBC compatibility
+        self.overlay:SetFont(font, size, '')  -- Added empty flags parameter for TBC compatibility
     end
     local overlay = label(editbox)
     overlay:SetPoint('LEFT', 1.5, 0)
@@ -331,7 +332,7 @@ function M.item(parent)
     local btn = CreateFrame('CheckButton', unique_name(), item, 'ActionButtonTemplate')
     item.button = btn
     btn:SetPoint('LEFT', 2, .5)
-    btn:SetHighlightTexture(nil)
+    -- SetHighlightTexture removed for TBC compatibility (was causing errors with nil)
     btn:RegisterForClicks()
     item.texture = _G[btn:GetName() .. 'Icon']
     item.texture:SetTexCoord(.06, .94, .06, .94)
@@ -389,6 +390,7 @@ do
 
         local index, set_index, update_dropdown
         local options = {}
+        local color_table = {}
 
         local editbox = editbox(parent)
 
@@ -405,9 +407,15 @@ do
 
         function set_index(new_index)
             if new_index then
+                local color = color_table[new_index]
                 new_index = max(1, min(#options, new_index))
                 if editbox:GetText() ~= options[new_index] then
                     editbox:SetText(options[new_index])
+                end
+                if color then
+                    editbox.overlay:SetTextColor(color.r, color.g, color.b)
+                else
+                    editbox.overlay:SetTextColor(aux.color.text.enabled())
                 end
             else
                 editbox:SetText('')
@@ -430,13 +438,14 @@ do
             dropdown_frame:SetWidth(width)
             dropdown_frame:SetPoint('TOP', editbox, 'BOTTOM', 0, 0)
             for i = 1, max(#options, #dropdown_item_buttons) do
+                local color = color_table[i]
                 local item_button = dropdown_item_buttons[i]
                 if not item_button then
                     item_button = button(dropdown_frame, text_height)
-                    item_button:GetFontString():SetJustifyH('LEFT')
+                    item_button.label:SetJustifyH('LEFT')
                     dropdown_item_buttons[i] = item_button
                 else
-                    item_button:GetFontString():SetFont(font, text_height)
+                    item_button.label:SetFont(font, text_height)
                 end
                 if i > #options then
                     item_button:Hide()
@@ -444,6 +453,11 @@ do
                     item_button:ClearAllPoints()
                     item_button:SetWidth(width - 4)
                     item_button:SetText(' ' .. options[i])
+                    if color then
+                        item_button.label:SetTextColor(color.r, color.g, color.b)
+                    else
+                        item_button.label:SetTextColor(aux.color.text.enabled())
+                    end
                     if i == 1 then
                         item_button:SetPoint('TOP', editbox, 'BOTTOM', 0, -2)
                     else
@@ -467,6 +481,18 @@ do
             end
         end
 
+        local function set_color_table(new_color_table)
+            --[[
+            Example:
+                table = {
+                    [1] = {r=1,g=1,b=1},
+                    ...
+                    [n] = {r=1,g=1,b=1},
+                }
+            --]]
+            color_table = new_color_table or {}
+        end
+
         editbox.focus_gain = function()
             update_dropdown()
         end
@@ -476,8 +502,9 @@ do
             dropdown_frame:Hide()
         end
 
-        function editbox:SetOptions(new_options)
+        function editbox:SetOptions(new_options, new_color_table)
             options = new_options
+            set_color_table(new_color_table)
             set_index(nil)
             if editbox:HasFocus() then
                 update_dropdown()
@@ -539,8 +566,8 @@ function M.checkbox(parent)
     checkbox:SetWidth(16)
     checkbox:SetHeight(16)
     set_content_style(checkbox)
-    checkbox:SetNormalTexture(nil)
-    checkbox:SetPushedTexture(nil)
+    -- SetNormalTexture and SetPushedTexture calls removed for TBC compatibility
+    -- These were causing errors with nil parameter
     checkbox:GetHighlightTexture():SetAllPoints()
     checkbox:GetHighlightTexture():SetColorTexture(1, 1, 1, .2)
     checkbox:GetCheckedTexture():SetTexCoord(.12, .88, .12, .88)

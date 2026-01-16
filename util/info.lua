@@ -4,6 +4,40 @@ local aux = require 'aux'
 
 CreateFrame('GameTooltip', 'AuxTooltip', nil, 'GameTooltipTemplate')
 
+-- TBC Compatibility: Container API wrappers
+-- Support both old and new (C_Container) APIs
+do
+    -- GetContainerNumSlots
+    if not GetContainerNumSlots and C_Container and C_Container.GetContainerNumSlots then
+        _G.GetContainerNumSlots = C_Container.GetContainerNumSlots
+    elseif not GetContainerNumSlots then
+        _G.GetContainerNumSlots = function() return 0 end
+    end
+    
+    -- GetContainerItemLink
+    if not GetContainerItemLink and C_Container and C_Container.GetContainerItemLink then
+        _G.GetContainerItemLink = C_Container.GetContainerItemLink
+    end
+    
+    -- GetContainerItemInfo
+    if not GetContainerItemInfo and C_Container and C_Container.GetContainerItemInfo then
+        _G.GetContainerItemInfo = function(bag, slot)
+            local info = C_Container.GetContainerItemInfo(bag, slot)
+            if info then
+                return info.iconFileID, info.stackCount, info.isLocked, info.quality, info.isReadable, info.hasLoot
+            end
+        end
+    end
+    
+    -- GetContainerItemDurability  
+    if not GetContainerItemDurability and C_Container and C_Container.GetContainerItemDurability then
+        _G.GetContainerItemDurability = function(bag, slot)
+            local info = C_Container.GetContainerItemDurability(bag, slot)
+            return info and info.durability, info and info.maxDurability
+        end
+    end
+end
+
 do
     local map = { [1] = 12, [2] = 24, [3] = 48 }
     function M.duration_hours(duration_code)
@@ -325,16 +359,6 @@ function M.inventory()
 		else
 			slot = slot + 1
 		end
-		if bag <= 4 then return {bag, slot}, bag_type(bag) end
-	end
-end
-
-function M.bag_type(bag)
-	if bag == 0 then return 1 end
-	local link = GetInventoryItemLink('player', ContainerIDToInventoryID(bag))
-	if link then
-		local item_id = parse_link(link)
-		local item_info = item(item_id)
-		return subcategory_index(3, item_info.subclass)
+		if bag <= 4 then return {bag, slot} end
 	end
 end

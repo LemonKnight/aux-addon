@@ -37,6 +37,11 @@ function tab.USE_ITEM(item_id)
 end
 
 function set_subtab(tab)
+    -- Check if buttons exist before trying to use them (TBC compatibility fix)
+    if not search_results_button or not saved_searches_button or not new_filter_button then
+        return
+    end
+    
     search_results_button:UnlockHighlight()
     saved_searches_button:UnlockHighlight()
     new_filter_button:UnlockHighlight()

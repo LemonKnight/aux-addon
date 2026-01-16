@@ -73,6 +73,11 @@ do
 	end
 
 	function new_search(filter_string, mode)
+		-- TBC compatibility: Check if tables exists before using it
+		if not tables then
+			return
+		end
+		
 		while #searches > search_index do
 			tremove(searches)
 		end

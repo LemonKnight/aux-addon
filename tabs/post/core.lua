@@ -13,6 +13,11 @@ local item_listing = require 'aux.gui.item_listing'
 local al = require 'aux.gui.auction_listing'
 local gui = require 'aux.gui'
 
+-- TBC Compatibility: Container API wrapper
+if not PickupContainerItem and C_Container and C_Container.PickupContainerItem then
+    _G.PickupContainerItem = C_Container.PickupContainerItem
+end
+
 local tab = aux.tab 'Post'
 
 local settings_schema = {'tuple', '#', {duration='number'}, {start_price='number'}, {buyout_price='number'}, {hidden='boolean'}}
@@ -248,7 +253,29 @@ function post_auction()
         end
     end
 
-    PostAuction(start_price, buyout_price, duration, stack_size, stack_count)
+    -- TBC: Set stack size in Blizzard UI BEFORE posting
+    -- The Blizzard UI will handle the splitting automatically
+    if AuctionsStackSizeEntry then
+        AuctionsStackSizeEntry:SetNumber(stack_size)
+    end
+    if AuctionsNumStacksEntry then
+        AuctionsNumStacksEntry:SetNumber(stack_count)
+    end
+    
+    -- TBC: Use Blizzard UI to post auction instead of direct API call
+    -- Set the prices in the UI
+    MoneyInputFrame_SetCopper(StartPrice, start_price)
+    MoneyInputFrame_SetCopper(BuyoutPrice, buyout_price)
+    
+    -- Set duration
+    if AuctionsFrameAuctions and AuctionsFrameAuctions.duration then
+        UIDropDownMenu_SetSelectedID(AuctionsFrameAuctions.duration, duration)
+    end
+    
+    -- Click Create Auction button - Blizzard UI handles the splitting
+    if AuctionsCreateAuctionButton then
+        AuctionsCreateAuctionButton:Click()
+    end
 
     posting = stack_count == 1 and 'single' or 'multi'
     aux.coro_thread(function()
@@ -367,7 +394,12 @@ end
 
 function quantity_update(maximize_count)
     if selected_item then
-        local max_stack_count = floor(selected_item.count / stack_size_input:GetNumber())
+        local max_stack_count
+        if selected_item.suffix_id == 0 then
+            max_stack_count = floor(selected_item.count / stack_size_input:GetNumber())
+        else
+            max_stack_count = 1
+        end
         stack_count_input.max_value = max_stack_count
         if maximize_count then
             stack_count_input:SetNumber(max_stack_count)

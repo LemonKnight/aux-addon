@@ -9,7 +9,7 @@ local gui = require 'aux.gui'
 local listing = require 'aux.gui.listing'
 local auction_listing = require 'aux.gui.auction_listing'
 
-local FILTER_SPACING = 27
+FILTER_SPACING = 27
 
 frame = CreateFrame('Frame', nil, aux.frame)
 frame:SetAllPoints()
@@ -307,13 +307,18 @@ end
 do
     local dropdown = gui.dropdown(frame.filter)
     dropdown.selection_change = function() class_selection_change() end
+    dropdown.enter = dropdown.ClearFocus
     dropdown:SetPoint('TOPLEFT', min_level_input, 'BOTTOMLEFT', 0, -FILTER_SPACING)
     dropdown:SetWidth(300)
     dropdown:SetScript('OnTabPressed', function()
         if IsShiftKeyDown() then
             max_level_input:SetFocus()
         else
+            if subclass_dropdown:IsVisible() then
             subclass_dropdown:SetFocus()
+            else
+                quality_dropdown:SetFocus()
+            end
         end
     end)
     local label = gui.label(dropdown, gui.font_size.small)
@@ -324,13 +329,18 @@ end
 do
     local dropdown = gui.dropdown(frame.filter)
     dropdown.selection_change = function() subclass_selection_change() end
+    dropdown.enter = dropdown.ClearFocus
     dropdown:SetPoint('TOPLEFT', class_dropdown, 'BOTTOMLEFT', 0, -FILTER_SPACING)
     dropdown:SetWidth(300)
     dropdown:SetScript('OnTabPressed', function()
         if IsShiftKeyDown() then
             class_dropdown:SetFocus()
         else
+            if slot_dropdown:IsVisible() then
             slot_dropdown:SetFocus()
+            else
+                quality_dropdown:SetFocus()
+            end
         end
     end)
     local label = gui.label(dropdown, gui.font_size.small)
@@ -340,6 +350,7 @@ do
 end
 do
     local dropdown = gui.dropdown(frame.filter)
+    dropdown.enter = dropdown.ClearFocus
     dropdown:SetPoint('TOPLEFT', subclass_dropdown, 'BOTTOMLEFT', 0, -FILTER_SPACING)
     dropdown:SetWidth(300)
     dropdown:SetScript('OnTabPressed', function()
@@ -356,11 +367,18 @@ do
 end
 do
     local dropdown = gui.dropdown(frame.filter)
+    dropdown.enter = dropdown.ClearFocus
     dropdown:SetPoint('TOPLEFT', slot_dropdown, 'BOTTOMLEFT', 0, -FILTER_SPACING)
     dropdown:SetWidth(300)
     dropdown:SetScript('OnTabPressed', function()
         if IsShiftKeyDown() then
+            if slot_dropdown:IsVisible() then
             slot_dropdown:SetFocus()
+            elseif subclass_dropdown:IsVisible() then
+                subclass_dropdown:SetFocus()
+            else
+                class_dropdown:SetFocus()
+            end
         else
             filter_dropdown:SetFocus()
         end
@@ -440,7 +458,7 @@ do
     scroll_frame:EnableMouseWheel(true)
     scroll_frame:SetScript('OnMouseWheel', function(self, arg1)
 	    local child = self:GetScrollChild()
-	    child:SetFont('p', gui.font, aux.bounded(gui.font_size.small, gui.font_size.large, select(2, child:GetFont()) + arg1 * 2))
+	    child:SetFont('p', gui.font, aux.bounded(gui.font_size.small, gui.font_size.large, select(2, child:GetFont()) + arg1 * 2), '')  -- Added empty flags parameter for TBC compatibility
 	    update_filter_display()
     end)
     scroll_frame:RegisterForDrag('LeftButton')
@@ -465,7 +483,7 @@ do
     gui.set_content_style(scroll_frame, -2, -2, -2, -2)
     local scroll_child = CreateFrame('SimpleHTML', nil, scroll_frame)
     scroll_frame:SetScrollChild(scroll_child)
-    scroll_child:SetFont('p', gui.font, gui.font_size.large)
+    scroll_child:SetFont('p', gui.font, gui.font_size.large, '')  -- Added empty flags parameter for TBC compatibility
     scroll_child:SetTextColor('p', aux.color.label.enabled())
     scroll_child:SetWidth(1)
     scroll_child:SetHeight(1)
